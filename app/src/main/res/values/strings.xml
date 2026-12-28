@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ناشر متجر أبو أيوب</string>
+    <string name="publisher_title">ناشر متجر أبو أيوب</string>
+    <string name="publisher_subtitle">رفع التطبيقات وتحديث الفهرس تلقائياً</string>
+    <string name="pick_apk">اختيار ملف APK من الهاتف</string>
+    <string name="change_icon">تغيير الأيقونة</string>
+    <string name="publish_now">نشر التطبيق في المتجر</string>
+    <string name="view_published">عرض التطبيقات المنشورة</string>
+    <string name="settings_title">إعدادات GitHub</string>
+    <string name="label_owner">اسم المستخدم (Owner)</string>
+    <string name="label_repo">اسم المستودع (Repository)</string>
+    <string name="label_token">رمز الوصول الشخصي (GitHub Token)</string>
+    <string name="token_hint">أدخل Fine-grained أو Classic PAT بصلاحية Contents: Read &amp; Write أو repo</string>
+    <string name="save">حفظ</string>
+    <string name="test_connection">اختبار الاتصال</string>
+    <string name="cancel">إلغاء</string>
+    <string name="delete">حذف</string>
+    <string name="label_name">اسم التطبيق</string>
+    <string name="label_id">المعرّف (إنجليزي بدون مسافات)</string>
+    <string name="label_category">التصنيف</string>
+    <string name="label_description">الوصف</string>
+    <string name="label_tag">وسم الإصدار (Release Tag)</string>
+    <string name="published_title">التطبيقات المنشورة في المتجر</string>
+    <string name="empty_published">لا توجد تطبيقات في الفهرس حالياً.</string>
+    <string name="back">رجوع</string>
+    <string name="app_icon_desc">أيقونة التطبيق</string>
+</resources>

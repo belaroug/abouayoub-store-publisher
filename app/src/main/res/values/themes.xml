@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.AbouAyoubPublisher" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/pub_primary</item>
+        <item name="colorPrimaryDark">@color/pub_primary_dark</item>
+        <item name="colorAccent">@color/pub_accent</item>
+        <item name="android:windowBackground">@color/pub_background</item>
+        <item name="android:statusBarColor">@color/pub_primary</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="RoundedIcon">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">12dp</item>
+    </style>
+</resources>

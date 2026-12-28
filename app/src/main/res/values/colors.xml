@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="pub_primary">#065F46</color>
+    <color name="pub_primary_dark">#064E3B</color>
+    <color name="pub_accent">#10B981</color>
+    <color name="pub_background">#F3F7F5</color>
+</resources>
