@@ -313,13 +313,22 @@
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:text="تلقائياً: رفع الأيقونة ← رفع APK ← تحديث apps.json"
+                android:textColor="#065F46"
+                android:textSize="12sp" />
+
             <Button
                 android:id="@+id/btnViewPublished"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="match_parent"
                 android:layout_height="46dp"
                 android:layout_marginTop="10dp"
-                android:text="@string/view_published"
+                android:text="إدارة ومزامنة ملف apps.json"
                 android:textColor="@color/pub_primary"
                 android:textSize="14sp"
                 app:strokeColor="@color/pub_primary" />

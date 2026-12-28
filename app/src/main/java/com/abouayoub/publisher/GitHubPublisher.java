@@ -54,16 +54,50 @@ public class GitHubPublisher {
         public final String name;
         public final String packageName;
         public final String versionName;
+        public final int versionCode;
         public final String size;
         public final String category;
+        public final String description;
+        public final String iconUrl;
+        public final String apkUrl;
 
-        public PublishedApp(String id, String name, String packageName, String versionName, String size, String category) {
+        public PublishedApp(
+                String id,
+                String name,
+                String packageName,
+                String versionName,
+                int versionCode,
+                String size,
+                String category,
+                String description,
+                String iconUrl,
+                String apkUrl
+        ) {
             this.id = id;
             this.name = name;
             this.packageName = packageName;
             this.versionName = versionName;
+            this.versionCode = versionCode;
             this.size = size;
             this.category = category;
+            this.description = description;
+            this.iconUrl = iconUrl;
+            this.apkUrl = apkUrl;
+        }
+
+        public JSONObject toJson() throws Exception {
+            JSONObject obj = new JSONObject();
+            obj.put("id", id);
+            obj.put("name", name);
+            obj.put("packageName", packageName);
+            obj.put("versionName", versionName);
+            obj.put("versionCode", versionCode);
+            obj.put("size", size);
+            obj.put("category", category);
+            obj.put("description", description);
+            obj.put("iconUrl", iconUrl);
+            obj.put("apkUrl", apkUrl);
+            return obj;
         }
     }
 
@@ -80,6 +114,11 @@ public class GitHubPublisher {
 
     public interface AppsListCallback {
         void onSuccess(List<PublishedApp> apps);
+        void onError(String error);
+    }
+
+    public interface RawJsonCallback {
+        void onSuccess(String jsonContent);
         void onError(String error);
     }
 
@@ -255,11 +294,246 @@ public class GitHubPublisher {
                             o.optString("name"),
                             o.optString("packageName"),
                             o.optString("versionName"),
+                            o.optInt("versionCode", 1),
                             o.optString("size"),
-                            o.optString("category")
+                            o.optString("category"),
+                            o.optString("description"),
+                            o.optString("iconUrl"),
+                            o.optString("apkUrl")
                     ));
                 }
                 MAIN_HANDLER.post(() -> callback.onSuccess(result));
+            } catch (Exception e) {
+                String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+                MAIN_HANDLER.post(() -> callback.onError(msg));
+            }
+        });
+    }
+
+    public static void saveAppInCatalog(
+            String owner,
+            String repo,
+            String token,
+            PublishedApp app,
+            String originalId,
+            SimpleCallback callback
+    ) {
+        EXECUTOR.execute(() -> {
+            try {
+                String repoBase = API_BASE + "/repos/" + encPath(owner) + "/" + encPath(repo);
+                String defaultBranch = getDefaultBranch(repoBase, token);
+                HttpResponse resp = request("GET", repoBase + "/contents/apps.json?ref=" + encQuery(defaultBranch), token, null);
+                String sha = null;
+                JSONArray array = new JSONArray();
+                if (resp.code == 200) {
+                    JSONObject fileObj = new JSONObject(resp.body);
+                    sha = fileObj.getString("sha");
+                    String decoded = new String(Base64.decode(fileObj.getString("content"), Base64.DEFAULT), StandardCharsets.UTF_8);
+                    if (!decoded.trim().isEmpty()) {
+                        array = new JSONArray(decoded);
+                    }
+                } else if (resp.code != 404) {
+                    throw new IOException(formatApiError(resp));
+                }
+
+                JSONObject newObj = app.toJson();
+                boolean replaced = false;
+                for (int i = 0; i < array.length(); i++) {
+                    JSONObject o = array.getJSONObject(i);
+                    String itemId = o.optString("id");
+                    if ((originalId != null && !originalId.isEmpty() && originalId.equals(itemId))
+                            || app.id.equals(itemId)) {
+                        array.put(i, newObj);
+                        replaced = true;
+                        break;
+                    }
+                }
+                if (!replaced) {
+                    array.put(newObj);
+                }
+
+                JSONObject body = new JSONObject();
+                body.put("message", (replaced ? "Update " : "Add ") + app.id + " in apps.json");
+                body.put("content", Base64.encodeToString((array.toString(2) + "\n").getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP));
+                body.put("branch", defaultBranch);
+                if (sha != null) {
+                    body.put("sha", sha);
+                }
+
+                HttpResponse putResp = request("PUT", repoBase + "/contents/apps.json", token, body.toString());
+                if (putResp.code != 200 && putResp.code != 201) {
+                    throw new IOException(formatApiError(putResp));
+                }
+                String msg = replaced ? "تم تحديث بيانات التطبيق في apps.json" : "تمت إضافة التطبيق إلى apps.json";
+                MAIN_HANDLER.post(() -> callback.onSuccess(msg));
+            } catch (Exception e) {
+                String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+                MAIN_HANDLER.post(() -> callback.onError(msg));
+            }
+        });
+    }
+
+    public static void fetchRawCatalogJson(String owner, String repo, String token, RawJsonCallback callback) {
+        EXECUTOR.execute(() -> {
+            try {
+                String repoBase = API_BASE + "/repos/" + encPath(owner) + "/" + encPath(repo);
+                String defaultBranch = getDefaultBranch(repoBase, token);
+                HttpResponse resp = request("GET", repoBase + "/contents/apps.json?ref=" + encQuery(defaultBranch), token, null);
+                if (resp.code == 404) {
+                    MAIN_HANDLER.post(() -> callback.onSuccess("[]\n"));
+                    return;
+                }
+                if (resp.code != 200) {
+                    throw new IOException(formatApiError(resp));
+                }
+                JSONObject fileObj = new JSONObject(resp.body);
+                String decoded = new String(Base64.decode(fileObj.getString("content"), Base64.DEFAULT), StandardCharsets.UTF_8);
+                MAIN_HANDLER.post(() -> callback.onSuccess(decoded));
+            } catch (Exception e) {
+                String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+                MAIN_HANDLER.post(() -> callback.onError(msg));
+            }
+        });
+    }
+
+    public static void saveRawCatalogJson(String owner, String repo, String token, String jsonText, SimpleCallback callback) {
+        EXECUTOR.execute(() -> {
+            try {
+                JSONArray validated = new JSONArray(jsonText.trim());
+                String pretty = validated.toString(2) + "\n";
+
+                String repoBase = API_BASE + "/repos/" + encPath(owner) + "/" + encPath(repo);
+                String defaultBranch = getDefaultBranch(repoBase, token);
+                String sha = getFileShaOrNull(repoBase + "/contents/apps.json?ref=" + encQuery(defaultBranch), token);
+
+                JSONObject body = new JSONObject();
+                body.put("message", "Update apps.json from publisher app");
+                body.put("content", Base64.encodeToString(pretty.getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP));
+                body.put("branch", defaultBranch);
+                if (sha != null) {
+                    body.put("sha", sha);
+                }
+
+                HttpResponse putResp = request("PUT", repoBase + "/contents/apps.json", token, body.toString());
+                if (putResp.code != 200 && putResp.code != 201) {
+                    throw new IOException(formatApiError(putResp));
+                }
+                MAIN_HANDLER.post(() -> callback.onSuccess("تم حفظ وتحديث ملف apps.json على GitHub بنجاح"));
+            } catch (Exception e) {
+                String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+                MAIN_HANDLER.post(() -> callback.onError("خطأ في الحفظ أو تنسيق JSON: " + msg));
+            }
+        });
+    }
+
+    public static void syncReleasesToCatalog(String owner, String repo, String token, SimpleCallback callback) {
+        EXECUTOR.execute(() -> {
+            try {
+                String repoBase = API_BASE + "/repos/" + encPath(owner) + "/" + encPath(repo);
+                String defaultBranch = getDefaultBranch(repoBase, token);
+
+                HttpResponse catalogResp = request("GET", repoBase + "/contents/apps.json?ref=" + encQuery(defaultBranch), token, null);
+                String sha = null;
+                JSONArray array = new JSONArray();
+                if (catalogResp.code == 200) {
+                    JSONObject fileObj = new JSONObject(catalogResp.body);
+                    sha = fileObj.getString("sha");
+                    String decoded = new String(Base64.decode(fileObj.getString("content"), Base64.DEFAULT), StandardCharsets.UTF_8);
+                    if (!decoded.trim().isEmpty()) {
+                        array = new JSONArray(decoded);
+                    }
+                } else if (catalogResp.code != 404) {
+                    throw new IOException(formatApiError(catalogResp));
+                }
+
+                java.util.Set<String> knownUrls = new java.util.HashSet<>();
+                boolean hasStoreEntry = false;
+                for (int i = 0; i < array.length(); i++) {
+                    JSONObject o = array.getJSONObject(i);
+                    String url = o.optString("apkUrl", "").trim();
+                    if (!url.isEmpty()) {
+                        knownUrls.add(url);
+                    }
+                    if ("abouayoub_store".equals(o.optString("id"))) {
+                        hasStoreEntry = true;
+                    }
+                }
+
+                HttpResponse relResp = request("GET", repoBase + "/releases", token, null);
+                if (relResp.code != 200) {
+                    throw new IOException(formatApiError(relResp));
+                }
+                JSONArray releases = new JSONArray(relResp.body);
+                int added = 0;
+                for (int i = 0; i < releases.length(); i++) {
+                    JSONObject rel = releases.getJSONObject(i);
+                    if (rel.optBoolean("draft", false)) {
+                        continue;
+                    }
+                    String tag = rel.optString("tag_name", "release_" + i);
+                    if (hasStoreEntry && tag.toLowerCase(java.util.Locale.US).startsWith("store-")) {
+                        continue;
+                    }
+                    JSONArray assets = rel.optJSONArray("assets");
+                    if (assets == null) {
+                        continue;
+                    }
+                    for (int j = 0; j < assets.length(); j++) {
+                        JSONObject asset = assets.getJSONObject(j);
+                        String assetName = asset.optString("name", "");
+                        if (!assetName.toLowerCase(java.util.Locale.US).endsWith(".apk")) {
+                            continue;
+                        }
+                        String downloadUrl = asset.optString("browser_download_url", "").trim();
+                        if (downloadUrl.isEmpty() || knownUrls.contains(downloadUrl)) {
+                            break;
+                        }
+                        String title = rel.optString("name", "").trim();
+                        if (title.isEmpty()) {
+                            title = tag;
+                        }
+                        String bodyText = rel.optString("body", "").trim();
+                        if (bodyText.isEmpty()) {
+                            bodyText = "تمت إضافته تلقائياً من إصدارات GitHub.";
+                        }
+                        long sizeBytes = asset.optLong("size", 0);
+                        String id = ApkReader.sanitizeId(tag);
+                        JSONObject entry = new JSONObject();
+                        entry.put("id", id);
+                        entry.put("name", title);
+                        entry.put("packageName", "");
+                        entry.put("versionName", tag);
+                        entry.put("versionCode", 1);
+                        entry.put("size", ApkReader.formatSize(sizeBytes));
+                        entry.put("category", "إصدار مباشر");
+                        entry.put("description", bodyText);
+                        entry.put("iconUrl", "https://raw.githubusercontent.com/" + owner + "/" + repo + "/" + defaultBranch + "/icons/store.png");
+                        entry.put("apkUrl", downloadUrl);
+                        array.put(entry);
+                        knownUrls.add(downloadUrl);
+                        added++;
+                        break;
+                    }
+                }
+
+                if (added == 0) {
+                    MAIN_HANDLER.post(() -> callback.onSuccess("ملف apps.json محدّث بالفعل — لا توجد إصدارات جديدة غير مضافة."));
+                    return;
+                }
+
+                JSONObject putBody = new JSONObject();
+                putBody.put("message", "Sync " + added + " release(s) into apps.json");
+                putBody.put("content", Base64.encodeToString((array.toString(2) + "\n").getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP));
+                putBody.put("branch", defaultBranch);
+                if (sha != null) {
+                    putBody.put("sha", sha);
+                }
+                HttpResponse putResp = request("PUT", repoBase + "/contents/apps.json", token, putBody.toString());
+                if (putResp.code != 200 && putResp.code != 201) {
+                    throw new IOException(formatApiError(putResp));
+                }
+                int count = added;
+                MAIN_HANDLER.post(() -> callback.onSuccess("تمت إضافة " + count + " تطبيق/إصدار إلى apps.json بنجاح."));
             } catch (Exception e) {
                 String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
                 MAIN_HANDLER.post(() -> callback.onError(msg));
