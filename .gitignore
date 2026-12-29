@@ -8,3 +8,6 @@ captures/
 .DS_Store
 *.apk
 !releases/*.apk
+*.jks
+*.keystore
+keystore.properties

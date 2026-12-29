@@ -3,8 +3,8 @@
 تطبيق أندرويد (Java) يتيح لك رفع تطبيقات APK مباشرة من هاتفك إلى مستودع GitHub (`belaroug/abouayoub-store`) فتظهر **تلقائياً** في تطبيق **متجر أبو أيوب**.
 
 ## التحميل المباشر (APK)
-- [تحميل `abouayoub-store-publisher-v1.1.0.apk` مباشرة](https://github.com/belaroug/abouayoub-store-publisher/raw/main/releases/abouayoub-store-publisher-v1.1.0.apk)
-- [صفحة الملف على GitHub](https://github.com/belaroug/abouayoub-store-publisher/blob/main/releases/abouayoub-store-publisher-v1.1.0.apk)
+- [تحميل `abouayoub-store-publisher-v1.1.1-release.apk` مباشرة (Release موقّع رسمياً)](https://github.com/belaroug/abouayoub-store-publisher/raw/main/releases/abouayoub-store-publisher-v1.1.1-release.apk)
+- [صفحة الملف على GitHub](https://github.com/belaroug/abouayoub-store-publisher/blob/main/releases/abouayoub-store-publisher-v1.1.1-release.apk)
 
 ## المزايا
 - اختيار أي ملف `.apk` من الهاتف وقراءة بياناته تلقائياً (الاسم، الحزمة، رقم الإصدار، الحجم، الأيقونة).
